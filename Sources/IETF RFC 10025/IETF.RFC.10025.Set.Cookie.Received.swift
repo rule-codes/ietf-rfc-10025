@@ -1,0 +1,99 @@
+import ASCII
+import Byte
+public import Time
+
+extension IETF.RFC.`10025`.Set.Cookie {
+
+    @frozen public struct Received: Hashable {
+
+        public var name: String
+
+        public var value: String
+
+        public var expires: Time.Instant?
+
+        public var maxAge: Int?
+
+        public var domain: String?
+
+        public var path: String?
+
+        public var secure: Bool
+
+        public var httpOnly: Bool
+
+        public var sameSite: SameSite?
+
+        public init(
+            name: String,
+            value: String,
+            expires: Time.Instant? = nil,
+            maxAge: Int? = nil,
+            domain: String? = nil,
+            path: String? = nil,
+            secure: Bool = false,
+            httpOnly: Bool = false,
+            sameSite: SameSite? = nil
+        ) {
+            self.name = name
+            self.value = value
+            self.expires = expires
+            self.maxAge = maxAge
+            self.domain = domain
+            self.path = path
+            self.secure = secure
+            self.httpOnly = httpOnly
+            self.sameSite = sameSite
+        }
+    }
+}
+
+extension IETF.RFC.`10025`.Set.Cookie.Received {
+
+    public init(_ text: some StringProtocol) throws(Error) {
+        let octets = text.octets
+        guard !octets.contains(where: \.isForbiddenInCookie) else { throw .controlCharacter }
+        var segments = octets.split(omittingEmptySubsequences: false) { $0.code == .semicolon }[...]
+        let pair = segments.popFirst() ?? octets[...]
+        let name: ArraySlice<Byte>
+        let value: ArraySlice<Byte>
+        if let separator = pair.firstIndex(where: { $0.code == .equalsSign }) {
+            name = pair[..<separator].trimmed
+            value = pair[(separator + 1)...].trimmed
+        } else {
+            name = []
+            value = pair.trimmed
+        }
+        guard name.count + value.count <= 4096 else { throw .tooLong(name.count + value.count) }
+        self.init(name: name.text, value: value.text)
+        for segment in segments {
+            read(attribute: segment)
+        }
+    }
+
+    private mutating func read(attribute: ArraySlice<Byte>) {
+        let separator = attribute.firstIndex { $0.code == .equalsSign }
+        let name = attribute[..<(separator ?? attribute.endIndex)].trimmed
+        let value = (separator.map { attribute[($0 + 1)...] } ?? []).trimmed
+        guard value.count <= 1024 else { return }
+        if name.equals(ignoringCase: "expires") {
+            if let date = IETF.RFC.`10025`.Cookie.Date(value.text) { expires = date.instant }
+        } else if name.equals(ignoringCase: "max-age") {
+            let isNegative = value.first?.code == .hyphen
+            let digits = isNegative ? value.dropFirst() : value
+            guard !digits.isEmpty, digits.allSatisfy(\.isDigit) else { return }
+            maxAge = Int(value.text) ?? (isNegative ? Int.min : Int.max)
+        } else if name.equals(ignoringCase: "domain") {
+            let domain = (value.first?.code == .period ? value.dropFirst() : value).text.lowercased()
+            self.domain = domain.isEmpty ? nil : domain
+        } else if name.equals(ignoringCase: "path") {
+            path = value.first?.code == .solidus ? value.text : nil
+        } else if name.equals(ignoringCase: "secure") {
+            secure = true
+        } else if name.equals(ignoringCase: "httponly") {
+            httpOnly = true
+        } else if name.equals(ignoringCase: "samesite") {
+            sameSite = IETF.RFC.`10025`.Set.Cookie.SameSite(caseInsensitive: value.text)
+        }
+    }
+}
