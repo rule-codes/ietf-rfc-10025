@@ -39,7 +39,9 @@ extension IETF.RFC.`10025`.Set {
             sameSite: SameSite? = nil,
             extensions: [String] = []
         ) throws(Error) {
-            if let maxAge, maxAge.components.seconds < 1 || maxAge.components.attoseconds != 0 {
+            if let maxAge,
+                maxAge < .seconds(1) || maxAge > .seconds(Int64.max) || maxAge.components.attoseconds != 0
+            {
                 throw .invalidMaxAge(maxAge)
             }
             if let expires, !Self.years.contains(expires.seconds) { throw .invalidExpires(expires.seconds) }

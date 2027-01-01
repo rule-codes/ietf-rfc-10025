@@ -71,6 +71,26 @@ struct `IETF.RFC.10025.Set.Cookie Tests` {
         }
     }
 
+    @Test(
+        .tags(.`section 4.1.1`, .`rule max-age-av`),
+        arguments: [
+            Duration.seconds(Int64.max) + .seconds(1),
+            .seconds(Int64.max) + .milliseconds(1),
+            .seconds(Int64.min) - .seconds(1),
+        ]
+    )
+    func `a max age beyond what seconds can count is refused`(maxAge: Duration) {
+        #expect(throws: IETF.RFC.`10025`.Set.Cookie.Error.invalidMaxAge(maxAge)) {
+            try IETF.RFC.`10025`.Set.Cookie(pair: Self.pair(), maxAge: maxAge)
+        }
+    }
+
+    @Test(.tags(.`section 4.1.1`, .`rule max-age-av`))
+    func `the longest max age is written in full`() throws {
+        let cookie = try IETF.RFC.`10025`.Set.Cookie(pair: Self.pair(), maxAge: .seconds(Int64.max))
+        #expect(cookie.headerValue == "SID=31d4; Max-Age=9223372036854775807")
+    }
+
     @Test(.tags(.`section 4.1.1`, .`rule expires-av`))
     func `an expiry date has a year of four digits`() {
         let late: Int64 = 253_402_300_800

@@ -20,7 +20,7 @@ extension IETF.RFC.`10025`.Set.Cookie.Error: CustomStringConvertible {
     public var description: String {
         switch self {
         case .invalidMaxAge(let value):
-            return "Set-Cookie Max-Age \(value) is not a positive number of whole seconds (RFC 10025 section 4.1.1)"
+            return "Set-Cookie Max-Age \(value) is not a positive number of whole seconds that fits in 64 bits (RFC 10025 section 4.1.1)"
 
         case .invalidExpires(let seconds):
             return "Set-Cookie Expires at \(seconds) seconds has no date with a four-digit year (RFC 10025 section 4.1.1)"
