@@ -1,3 +1,4 @@
+import IETF_RFC_3986
 public import Time
 
 extension IETF.RFC.`10025`.Cookie {
@@ -73,15 +74,19 @@ extension IETF.RFC.`10025`.Cookie.Store {
             expiry = Time.Instant(secondsSinceUnixEpoch: .max)
         }
 
-        var domain = (cookie.domain ?? "").lowercased()
-        if !domain.octets.allSatisfy({ $0.code != nil }) { throw .invalidDomain }
+        var attribute = cookie.domain
+        if let text = attribute?.description, !text.octets.allSatisfy({ $0.code != nil }) { throw .invalidDomain }
         let host = IETF.RFC.`10025`.Cookie.Host(source.host)
-        if !domain.isEmpty, isPublicSuffix(domain) {
-            guard let host, host.description == domain else { throw .publicSuffix }
-            domain = ""
+        if let text = attribute?.description, isPublicSuffix(text) {
+            guard let host, host.description == text else { throw .publicSuffix }
+            attribute = nil
         }
         guard let host else { throw .invalidHost }
-        if !domain.isEmpty, !host.matches(domain: domain) { throw .domainMismatch }
+        var domain = host
+        if let attribute {
+            guard let matched = host.domain(matching: attribute) else { throw .domainMismatch }
+            domain = matched
+        }
 
         if cookie.secure, !source.isSecure { throw .insecureSource }
         if source.api == .nonHTTP, cookie.httpOnly { throw .httpOnly }
@@ -90,13 +95,12 @@ extension IETF.RFC.`10025`.Cookie.Store {
             name: name,
             value: value,
             expiry: expiry,
-            domain: domain.isEmpty ? host.description : domain,
-            path: cookie.path.map { IETF.RFC.`10025`.Cookie.Path($0) }
-                ?? IETF.RFC.`10025`.Cookie.Path(defaultFor: source.path),
+            domain: domain,
+            path: cookie.path ?? IETF.RFC.`10025`.Cookie.Path(defaultFor: source.path.description),
             created: now,
             lastAccessed: now,
             isPersistent: cookie.maxAge != nil || cookie.expires != nil,
-            hostOnly: domain.isEmpty,
+            hostOnly: attribute == nil,
             secureOnly: cookie.secure,
             httpOnly: cookie.httpOnly,
             sameSite: cookie.sameSite
@@ -106,8 +110,8 @@ extension IETF.RFC.`10025`.Cookie.Store {
     private static func shields(_ existing: Entry, from new: Entry) -> Bool {
         guard existing.name == new.name, existing.secureOnly else { return false }
         let isRelated =
-            (IETF.RFC.`10025`.Cookie.Host(existing.domain)?.matches(domain: new.domain) ?? false)
-            || (IETF.RFC.`10025`.Cookie.Host(new.domain)?.matches(domain: existing.domain) ?? false)
+            existing.domain.matches(domain: new.domain.description)
+            || new.domain.matches(domain: existing.domain.description)
         return isRelated && existing.path.matches(requestPath: new.path.description)
     }
 
@@ -116,7 +120,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
             !prefix.allows(
                 isSecureOnly: entry.secureOnly,
                 isHostOnly: entry.hostOnly,
-                path: hasPath ? entry.path.description : nil
+                path: hasPath ? entry.path : nil
             )
         {
             throw .unmetPrefix(prefix)
@@ -162,11 +166,11 @@ extension IETF.RFC.`10025`.Cookie.Store {
         isPublicSuffix: (String) -> Bool
     ) -> Bool {
         if entry.hostOnly {
-            guard host.description == entry.domain else { return false }
+            guard host == entry.domain else { return false }
         } else {
-            guard host.matches(domain: entry.domain), !isPublicSuffix(entry.domain) else { return false }
+            guard host.matches(domain: entry.domain.description), !isPublicSuffix(entry.domain.description) else { return false }
         }
-        guard entry.path.matches(requestPath: retrieval.path) else { return false }
+        guard entry.path.matches(requestPath: retrieval.path.description) else { return false }
         if entry.secureOnly, !retrieval.isSecure { return false }
         if entry.httpOnly, retrieval.api == .nonHTTP { return false }
         guard entry.sameSite != IETF.RFC.`10025`.Set.Cookie.SameSite.none, !retrieval.isSameSite else { return true }
@@ -195,7 +199,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
 
     private mutating func evict(perDomain: Int, where isCandidate: (Entry) -> Bool) {
         while true {
-            var counts: [String: Int] = [:]
+            var counts: [IETF.RFC.`10025`.Cookie.Host: Int] = [:]
             for entry in entries { counts[entry.domain, default: 0] += 1 }
             let index = leastRecentlyUsed { isCandidate($0) && counts[$0.domain, default: 0] > max(perDomain, 0) }
             guard let index else { return }

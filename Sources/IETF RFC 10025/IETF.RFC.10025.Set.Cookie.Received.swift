@@ -14,9 +14,9 @@ extension IETF.RFC.`10025`.Set.Cookie {
 
         public var maxAge: Int?
 
-        public var domain: String?
+        public var domain: IETF.RFC.`10025`.Cookie.Domain?
 
-        public var path: String?
+        public var path: IETF.RFC.`10025`.Cookie.Path?
 
         public var secure: Bool
 
@@ -29,8 +29,8 @@ extension IETF.RFC.`10025`.Set.Cookie {
             value: String,
             expires: Time.Instant? = nil,
             maxAge: Int? = nil,
-            domain: String? = nil,
-            path: String? = nil,
+            domain: IETF.RFC.`10025`.Cookie.Domain? = nil,
+            path: IETF.RFC.`10025`.Cookie.Path? = nil,
             secure: Bool = false,
             httpOnly: Bool = false,
             sameSite: SameSite? = nil
@@ -84,10 +84,10 @@ extension IETF.RFC.`10025`.Set.Cookie.Received {
             guard !digits.isEmpty, digits.allSatisfy(\.isDigit) else { return }
             maxAge = Int(value.text) ?? (isNegative ? Int.min : Int.max)
         } else if name.equals(ignoringCase: "domain") {
-            let domain = (value.first?.code == .period ? value.dropFirst() : value).text.lowercased()
-            self.domain = domain.isEmpty ? nil : domain
+            let attribute = value.first?.code == .period ? value.dropFirst() : value
+            domain = IETF.RFC.`10025`.Cookie.Domain(attribute.text)
         } else if name.equals(ignoringCase: "path") {
-            path = value.first?.code == .solidus ? value.text : nil
+            path = value.first?.code == .solidus ? IETF.RFC.`10025`.Cookie.Path(value.text) : nil
         } else if name.equals(ignoringCase: "secure") {
             secure = true
         } else if name.equals(ignoringCase: "httponly") {

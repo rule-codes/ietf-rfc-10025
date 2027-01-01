@@ -1,4 +1,5 @@
 import IETF_RFC_10025
+import IETF_RFC_3986
 import Testing
 import Time
 
@@ -8,9 +9,9 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
     private typealias Store = IETF.RFC.`10025`.Cookie.Store
 
     private static let now = Time.Instant(secondsSinceUnixEpoch: 1_000_000)
-    private static let secure = Store.Source(host: "www.site.example", path: "/docs/a", isSecure: true)
-    private static let plain = Store.Source(host: "www.site.example", path: "/docs/a", isSecure: false)
-    private static let request = Store.Retrieval(host: "www.site.example", path: "/docs/b", isSecure: true)
+    private static let secure = Store.Source(host: .registeredName("www.site.example"), path: ["docs", "a"], isSecure: true)
+    private static let plain = Store.Source(host: .registeredName("www.site.example"), path: ["docs", "a"], isSecure: false)
+    private static let request = Store.Retrieval(host: .registeredName("www.site.example"), path: ["docs", "b"], isSecure: true)
 
     private static func store(
         _ headers: [String],
@@ -66,15 +67,25 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
     @Test(.tags(.`section 5.7`, .`section 5.1.3`, .`section 4.1.2.3`, .`section 5.8.3`, .`section 8.9`))
     func `a host-only cookie stays on its host and a domain cookie covers subdomains`() throws {
         let store = try Self.store(["a=1; Path=/", "b=2; Path=/; Domain=site.example"])
-        let sibling = Store.Retrieval(host: "api.site.example", isSecure: true)
+        let sibling = Store.Retrieval(host: .registeredName("api.site.example"), isSecure: true)
         #expect(Self.string(store, for: sibling) == "b=2")
         #expect(try Self.refusal("a=1; Domain=other.example") == .domainMismatch)
         #expect(try Self.refusal("a=1; Domain=example") == .publicSuffix)
         #expect(try Self.refusal("a=1; Domain=é.example") == .invalidDomain)
-        #expect(try Self.refusal("a=1", from: .init(host: "a_b", isSecure: true)) == .invalidHost)
+        #expect(try Self.refusal("a=1", from: .init(host: .registeredName("a_b"), isSecure: true)) == .invalidHost)
         #expect(
-            try Self.refusal("a=1; Domain=example", from: .init(host: "example", isSecure: true)) == nil
+            try Self.refusal("a=1; Domain=example", from: .init(host: .registeredName("example"), isSecure: true)) == nil
         )
+    }
+
+    @Test(.tags(.`section 5.7`, .`section 5.1.2`, .`section 5.1.3`))
+    func `a cookie's domain is the canonical request host or the parent it names`() throws {
+        var store = Store()
+        let source = Store.Source(host: .registeredName("www.b%C3%BCcher.example"), isSecure: true)
+        try store.receive(.init("a=1"), from: source, at: Self.now)
+        try store.receive(.init("b=2; Domain=.XN--BCHER-KVA.Example"), from: source, at: Self.now)
+        #expect(store.entries.map(\.domain.rawValue) == ["www.xn--bcher-kva.example", "xn--bcher-kva.example"])
+        #expect(store.entries.map(\.hostOnly) == [true, false])
     }
 
     @Test(.tags(.`section 5.7`, .`section 4.1.2.5`, .`section 4.1.2.6`, .`section 5.8.2`, .`section 5.8.3`))

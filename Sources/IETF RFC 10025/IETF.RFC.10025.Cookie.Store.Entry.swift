@@ -10,7 +10,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
 
         public var expiry: Time.Instant
 
-        public var domain: String
+        public var domain: IETF.RFC.`10025`.Cookie.Host
 
         public var path: IETF.RFC.`10025`.Cookie.Path
 
@@ -32,7 +32,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
             name: String,
             value: String,
             expiry: Time.Instant,
-            domain: String,
+            domain: IETF.RFC.`10025`.Cookie.Host,
             path: IETF.RFC.`10025`.Cookie.Path,
             created: Time.Instant,
             lastAccessed: Time.Instant,

@@ -49,7 +49,11 @@ extension IETF.RFC.`10025`.Set {
             }
             if sameSite == SameSite.none, !secure { throw .insecureSameSiteNone }
             if let prefix = IETF.RFC.`10025`.Cookie.Prefix(of: pair.name),
-                !prefix.allows(isSecureOnly: secure, isHostOnly: domain == nil, path: path?.description)
+                !prefix.allows(
+                    isSecureOnly: secure,
+                    isHostOnly: domain == nil,
+                    path: path.map { IETF.RFC.`10025`.Cookie.Path($0.description) }
+                )
             {
                 throw .unmetPrefix(prefix)
             }

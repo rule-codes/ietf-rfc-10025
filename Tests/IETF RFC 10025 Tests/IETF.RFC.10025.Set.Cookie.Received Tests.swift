@@ -32,8 +32,8 @@ struct `IETF.RFC.10025.Set.Cookie.Received Tests` {
                     value: "31d4",
                     expires: Time.Instant(secondsSinceUnixEpoch: 784_111_777),
                     maxAge: 60,
-                    domain: "site.example",
-                    path: "/docs",
+                    domain: .init("site.example"),
+                    path: .init("/docs"),
                     secure: true,
                     httpOnly: true,
                     sameSite: .lax

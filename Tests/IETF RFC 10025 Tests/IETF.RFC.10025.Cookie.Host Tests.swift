@@ -1,4 +1,5 @@
 import IETF_RFC_10025
+import IETF_RFC_3986
 import Testing
 
 @Suite
@@ -14,6 +15,15 @@ struct `IETF.RFC.10025.Cookie.Host Tests` {
         for name in ["", "a..b", "-a.example", "ab--cd.example", "xn--abc-.example", "a_b.example"] {
             #expect(Host(name) == nil, "\(name)")
         }
+    }
+
+    @Test(.tags(.`section 5.1.2`))
+    func `canonicalizes the host of a request URI`() throws {
+        #expect(Host(try IETF.RFC.`3986`.URI.Host("WWW.Site.Example"))?.rawValue == "www.site.example")
+        #expect(Host(try IETF.RFC.`3986`.URI.Host("b%C3%BCcher.example"))?.rawValue == "xn--bcher-kva.example")
+        #expect(Host(try IETF.RFC.`3986`.URI.Host("192.0.2.1"))?.isAddress == true)
+        #expect(Host(try IETF.RFC.`3986`.URI.Host("[2001:DB8::1]"))?.rawValue == "[2001:db8::1]")
+        #expect(Host(.registeredName("a_b")) == nil)
     }
 
     @Test(.tags(.`section 5.1.3`))

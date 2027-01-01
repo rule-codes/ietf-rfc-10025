@@ -1,6 +1,9 @@
 import ASCII
 import Byte
+public import IETF_RFC_3986
+import IETF_RFC_4291
 import IETF_RFC_5890
+import IETF_RFC_791
 
 extension IETF.RFC.`10025`.Cookie {
 
@@ -31,6 +34,36 @@ extension IETF.RFC.`10025`.Cookie {
             }
             if reserved { return nil }
         }
+
+        private init(canonical rawValue: String) {
+            self.rawValue = rawValue
+            self.isAddress = false
+        }
+    }
+}
+
+extension IETF.RFC.`10025`.Cookie.Host {
+
+    public init?(_ host: IETF.RFC.`3986`.URI.Host) {
+        switch host {
+        case .ipv4(let address):
+            self.init(address.description)
+
+        case .ipv6(let address):
+            self.init("[" + address.description + "]")
+
+        case .ipvFuture(let literal):
+            self.init("[" + literal.description + "]")
+
+        case .registeredName(let name):
+            guard let text = IETF.RFC.`3986`.percentDecodedText(name) else { return nil }
+            self.init(text)
+        }
+    }
+
+    func domain(matching attribute: IETF.RFC.`10025`.Cookie.Domain) -> Self? {
+        guard matches(domain: attribute.description) else { return nil }
+        return attribute.description == rawValue ? self : Self(canonical: attribute.description)
     }
 }
 

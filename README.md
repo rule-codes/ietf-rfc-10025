@@ -34,6 +34,7 @@ Only this package's own tests cover it: no public test program and no public tes
 - `IETF.RFC.10025` (enum)
 - `IETF.RFC.10025.Cookie` (struct)
 - `IETF.RFC.10025.Cookie.Date` (struct)
+- `IETF.RFC.10025.Cookie.Domain` (struct)
 - `IETF.RFC.10025.Cookie.Error` (enum)
 - `IETF.RFC.10025.Cookie.Host` (struct)
 - `IETF.RFC.10025.Cookie.Name` (struct)

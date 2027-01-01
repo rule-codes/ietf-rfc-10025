@@ -1,10 +1,12 @@
+public import IETF_RFC_3986
+
 extension IETF.RFC.`10025`.Cookie.Store {
 
     @frozen public struct Source: Hashable {
 
-        public var host: String
+        public var host: IETF.RFC.`3986`.URI.Host
 
-        public var path: String
+        public var path: IETF.RFC.`3986`.URI.Path
 
         public var isSecure: Bool
 
@@ -15,8 +17,8 @@ extension IETF.RFC.`10025`.Cookie.Store {
         public var isTopLevelNavigation: Bool
 
         public init(
-            host: String,
-            path: String = "/",
+            host: IETF.RFC.`3986`.URI.Host,
+            path: IETF.RFC.`3986`.URI.Path = [],
             isSecure: Bool,
             api: API = .http,
             isSameSite: Bool = true,
