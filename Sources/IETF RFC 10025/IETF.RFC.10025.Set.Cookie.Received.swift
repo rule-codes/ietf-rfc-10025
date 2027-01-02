@@ -52,7 +52,7 @@ extension IETF.RFC.`10025`.Set.Cookie.Received {
 
     public init(_ text: some StringProtocol) throws(Error) {
         let octets = text.octets
-        guard !octets.contains(where: \.isForbiddenInCookie) else { throw .controlCharacter }
+        guard !octets.contains(where: { $0.isForbiddenInCookie }) else { throw .controlCharacter }
         var segments = octets.split(omittingEmptySubsequences: false) { $0.code == .semicolon }[...]
         let pair = segments.popFirst() ?? octets[...]
         let name: ArraySlice<Byte>
@@ -81,7 +81,7 @@ extension IETF.RFC.`10025`.Set.Cookie.Received {
         } else if name.equals(ignoringCase: "max-age") {
             let isNegative = value.first?.code == .hyphen
             let digits = isNegative ? value.dropFirst() : value
-            guard !digits.isEmpty, digits.allSatisfy(\.isDigit) else { return }
+            guard !digits.isEmpty, digits.allSatisfy({ $0.isDigit }) else { return }
             maxAge = Int(value.text) ?? (isNegative ? Int.min : Int.max)
         } else if name.equals(ignoringCase: "domain") {
             let attribute = value.first?.code == .period ? value.dropFirst() : value

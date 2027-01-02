@@ -1,3 +1,4 @@
+import ASCII
 import IETF_RFC_3986
 public import Time
 
@@ -56,7 +57,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
         let name = cookie.name
         let value = cookie.value
         if name.isEmpty, value.isEmpty { throw .empty }
-        if name.octets.contains(where: \.isForbiddenInCookie) || value.octets.contains(where: \.isForbiddenInCookie) {
+        if name.octets.contains(where: { $0.isForbiddenInCookie }) || value.octets.contains(where: { $0.isForbiddenInCookie }) {
             throw .controlCharacter
         }
         if name.utf8.count + value.utf8.count > 4096 { throw .tooLong }

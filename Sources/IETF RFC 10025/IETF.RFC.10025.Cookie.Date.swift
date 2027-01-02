@@ -58,7 +58,7 @@ extension IETF.RFC.`10025`.Cookie.Date {
     }
 
     private static func number(_ token: ArraySlice<Byte>, digits: ClosedRange<Int>) -> Int? {
-        let leading = token.prefix(while: \.isDigit)
+        let leading = token.prefix { $0.isDigit }
         return digits.contains(leading.count) ? Int(leading.text) : nil
     }
 
@@ -66,7 +66,7 @@ extension IETF.RFC.`10025`.Cookie.Date {
         var rest = token
         var fields: [Int] = []
         while fields.count < 3 {
-            let leading = rest.prefix(while: \.isDigit)
+            let leading = rest.prefix { $0.isDigit }
             guard (1...2).contains(leading.count), let value = Int(leading.text) else { return nil }
             fields.append(value)
             rest = rest.dropFirst(leading.count)

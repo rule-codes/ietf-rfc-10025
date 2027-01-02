@@ -17,7 +17,7 @@ extension IETF.RFC.`10025`.Cookie {
             guard !text.isEmpty else { return nil }
             let lowercased = text.lowercased()
             let labels = lowercased.octets.split(omittingEmptySubsequences: false) { $0.code == .period }
-            let isNumericEnd = labels.last.map { !$0.isEmpty && $0.allSatisfy(\.isDigit) } ?? false
+            let isNumericEnd = labels.last.map { !$0.isEmpty && $0.allSatisfy({ $0.isDigit }) } ?? false
             if lowercased.octets.contains(where: { $0.code == .colon }) || isNumericEnd {
                 self.rawValue = lowercased
                 self.isAddress = true
