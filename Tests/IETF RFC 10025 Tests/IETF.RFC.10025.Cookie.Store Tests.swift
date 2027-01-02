@@ -13,6 +13,8 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
     private static let plain = Store.Source(host: .registeredName("www.site.example"), path: ["docs", "a"], isSecure: false)
     private static let request = Store.Retrieval(host: .registeredName("www.site.example"), path: ["docs", "b"], isSecure: true)
 
+    private static func isExample(_ name: String) -> Bool { name == "example" }
+
     private static func store(
         _ headers: [String],
         from source: Store.Source = secure,
@@ -20,7 +22,7 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
     ) throws -> Store {
         var store = Store()
         for header in headers {
-            try store.receive(IETF.RFC.`10025`.Set.Cookie.Received(header), from: source, at: now)
+            try store.receive(IETF.RFC.`10025`.Set.Cookie.Received(header), from: source, at: now, isPublicSuffix: isExample)
         }
         return store
     }
@@ -29,7 +31,7 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
         _ header: String,
         from source: Store.Source = secure,
         into store: Store = Store(),
-        isPublicSuffix: (String) -> Bool = { $0 == "example" }
+        isPublicSuffix: (String) -> Bool = isExample
     ) throws -> Store.Refusal? {
         var store = store
         let cookie = try IETF.RFC.`10025`.Set.Cookie.Received(header)
@@ -43,7 +45,7 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
 
     private static func string(_ store: Store, for retrieval: Store.Retrieval = request, after seconds: Int = 0) -> String? {
         var store = store
-        return store.cookieString(for: retrieval, at: now.advanced(clamping: .seconds(seconds)))
+        return store.cookieString(for: retrieval, at: now.advanced(clamping: .seconds(seconds)), isPublicSuffix: isExample)
     }
 
     @Test(.tags(.`section 5.7`, .`section 5.8`, .`section 5.8.1`, .`section 5.8.3`, .`section 3.1`))
@@ -57,10 +59,10 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
     func `replaces a cookie of the same name, domain and path and keeps its creation time`() throws {
         var store = try Self.store(["a=1"])
         let later = Self.now.advanced(clamping: .seconds(10))
-        try store.receive(.init("a=2"), from: Self.secure, at: later)
+        try store.receive(.init("a=2"), from: Self.secure, at: later, isPublicSuffix: Self.isExample)
         #expect(store.entries.map(\.value) == ["2"])
         #expect(store.entries.map(\.created) == [Self.now])
-        try store.receive(.init("a=; Max-Age=0"), from: Self.secure, at: later)
+        try store.receive(.init("a=; Max-Age=0"), from: Self.secure, at: later, isPublicSuffix: Self.isExample)
         #expect(store.entries.isEmpty)
     }
 
@@ -82,8 +84,8 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
     func `a cookie's domain is the canonical request host or the parent it names`() throws {
         var store = Store()
         let source = Store.Source(host: .registeredName("www.b%C3%BCcher.example"), isSecure: true)
-        try store.receive(.init("a=1"), from: source, at: Self.now)
-        try store.receive(.init("b=2; Domain=.XN--BCHER-KVA.Example"), from: source, at: Self.now)
+        try store.receive(.init("a=1"), from: source, at: Self.now, isPublicSuffix: Self.isExample)
+        try store.receive(.init("b=2; Domain=.XN--BCHER-KVA.Example"), from: source, at: Self.now, isPublicSuffix: Self.isExample)
         #expect(store.entries.map(\.domain.rawValue) == ["www.xn--bcher-kva.example", "xn--bcher-kva.example"])
         #expect(store.entries.map(\.hostOnly) == [true, false])
     }
@@ -116,13 +118,14 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
         #expect(try Self.refusal("a=1; SameSite=None") == .insecureSameSiteNone)
         var store = Store()
         #expect(throws: Store.Refusal.controlCharacter) {
-            try store.receive(.init(name: "a", value: "\n"), from: Self.secure, at: Self.now)
+            try store.receive(.init(name: "a", value: "\n"), from: Self.secure, at: Self.now, isPublicSuffix: Self.isExample)
         }
         #expect(throws: Store.Refusal.tooLong) {
             try store.receive(
                 .init(name: "a", value: String(repeating: "b", count: 4096)),
                 from: Self.secure,
-                at: Self.now
+                at: Self.now,
+                isPublicSuffix: Self.isExample
             )
         }
     }
@@ -136,7 +139,7 @@ struct `IETF.RFC.10025.Cookie.Store Tests` {
         #expect(store.entries.map(\.expiry) == [limit, limit, Self.now.advanced(clamping: .seconds(5))])
         #expect(Self.string(store, after: 6) == "a=1; b=2")
         var short = Store(lifetimeLimit: .seconds(2))
-        try short.receive(.init("a=1; Max-Age=60"), from: Self.secure, at: Self.now)
+        try short.receive(.init("a=1; Max-Age=60"), from: Self.secure, at: Self.now, isPublicSuffix: Self.isExample)
         #expect(Self.string(short, after: 3) == nil)
     }
 

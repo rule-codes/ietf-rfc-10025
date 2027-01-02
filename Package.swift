@@ -15,6 +15,16 @@ let package = Package(
         .library(
             name: "IETF RFC 10025",
             targets: ["IETF RFC 10025"]
+        ),
+        .library(
+            name: "IETF RFC 10025 Public Suffix List",
+            targets: ["IETF RFC 10025 Public Suffix List"]
+        ),
+    ],
+    traits: [
+        .trait(
+            name: "PublicSuffixList",
+            description: "IETF RFC 10025 Public Suffix List: the cookie store refuses a cookie for a public suffix, by the Public Suffix List"
         )
     ],
     dependencies: [
@@ -28,6 +38,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-5890", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
+        .package(url: "https://github.com/rule-codes/public-suffix-list", branch: "main"),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
     ],
     targets: [
@@ -45,6 +56,24 @@ let package = Package(
                 .product(name: "IETF RFC 791", package: "ietf-rfc-791"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Time", package: "time"),
+            ]
+        ),
+        .target(
+            name: "IETF RFC 10025 Public Suffix List",
+            dependencies: [
+                .target(name: "IETF RFC 10025"),
+                .product(name: "IETF RFC 1123", package: "ietf-rfc-1123", condition: .when(traits: ["PublicSuffixList"])),
+                .product(name: "Public Suffix List", package: "public-suffix-list", condition: .when(traits: ["PublicSuffixList"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["PublicSuffixList"])),
+            ]
+        ),
+        .testTarget(
+            name: "IETF RFC 10025 Public Suffix List Tests",
+            dependencies: [
+                .target(name: "IETF RFC 10025 Public Suffix List"),
+                .target(name: "IETF RFC 10025"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["PublicSuffixList"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["PublicSuffixList"])),
             ]
         ),
         .testTarget(

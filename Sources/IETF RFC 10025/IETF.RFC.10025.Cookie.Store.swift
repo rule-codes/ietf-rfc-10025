@@ -23,7 +23,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
         _ cookie: IETF.RFC.`10025`.Set.Cookie.Received,
         from source: Source,
         at now: Time.Instant,
-        isPublicSuffix: (String) -> Bool = { _ in false }
+        isPublicSuffix: (String) -> Bool
     ) throws(Refusal) {
         removeExpired(at: now)
         var entry = try self.entry(for: cookie, from: source, at: now, isPublicSuffix: isPublicSuffix)
@@ -134,7 +134,7 @@ extension IETF.RFC.`10025`.Cookie.Store {
     public mutating func cookieString(
         for retrieval: Retrieval,
         at now: Time.Instant,
-        isPublicSuffix: (String) -> Bool = { _ in false }
+        isPublicSuffix: (String) -> Bool
     ) -> String? {
         removeExpired(at: now)
         guard let host = IETF.RFC.`10025`.Cookie.Host(retrieval.host) else { return nil }
