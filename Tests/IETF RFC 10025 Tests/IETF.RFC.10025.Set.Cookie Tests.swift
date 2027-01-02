@@ -29,6 +29,7 @@ struct `IETF.RFC.10025.Set.Cookie Tests` {
             .`rule set-cookie-string`,
             .`rule cookie-av`,
             .`rule expires-av`,
+            .`rule sane-cookie-date`,
             .`rule max-age-av`,
             .`rule non-zero-digit`,
             .`rule domain-av`,
@@ -91,7 +92,7 @@ struct `IETF.RFC.10025.Set.Cookie Tests` {
         #expect(cookie.headerValue == "SID=31d4; Max-Age=9223372036854775807")
     }
 
-    @Test(.tags(.`section 4.1.1`, .`rule expires-av`))
+    @Test(.tags(.`section 4.1.1`, .`rule expires-av`, .`rule sane-cookie-date`))
     func `an expiry date has a year of four digits`() {
         let late: Int64 = 253_402_300_800
         #expect(throws: IETF.RFC.`10025`.Set.Cookie.Error.invalidExpires(late)) {

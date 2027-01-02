@@ -55,6 +55,7 @@ extension Tag {
     @Tag static var `rule token`: Self
     @Tag static var `rule cookie-av`: Self
     @Tag static var `rule expires-av`: Self
+    @Tag static var `rule sane-cookie-date`: Self
     @Tag static var `rule max-age-av`: Self
     @Tag static var `rule non-zero-digit`: Self
     @Tag static var `rule domain-av`: Self
