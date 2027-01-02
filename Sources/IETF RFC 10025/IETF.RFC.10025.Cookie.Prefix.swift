@@ -19,10 +19,16 @@ extension IETF.RFC.`10025`.Cookie.Prefix {
         return nil
     }
 
-    public func allows(isSecureOnly: Bool, isHostOnly: Bool, path: IETF.RFC.`10025`.Cookie.Path?) -> Bool {
+    public func allows(
+        secureOnly: IETF.RFC.`10025`.Cookie.Restriction,
+        hostOnly: IETF.RFC.`10025`.Cookie.Restriction,
+        path: IETF.RFC.`10025`.Cookie.Path?
+    ) -> Bool {
         switch self {
-        case .secure: isSecureOnly
-        case .host: isSecureOnly && isHostOnly && path == IETF.RFC.`10025`.Cookie.Path("/")
+        case .secure: secureOnly == .restricted
+
+        case .host:
+            secureOnly == .restricted && hostOnly == .restricted && path == IETF.RFC.`10025`.Cookie.Path("/")
         }
     }
 }

@@ -119,8 +119,8 @@ extension IETF.RFC.`10025`.Cookie.Store {
     private static func checkPrefix(of entry: Entry, hasPath: Bool) throws(Refusal) {
         if let prefix = IETF.RFC.`10025`.Cookie.Prefix(of: entry.name),
             !prefix.allows(
-                isSecureOnly: entry.secureOnly,
-                isHostOnly: entry.hostOnly,
+                secureOnly: entry.secureOnly ? .restricted : .unrestricted,
+                hostOnly: entry.hostOnly ? .restricted : .unrestricted,
                 path: hasPath ? entry.path : nil
             )
         {
@@ -209,8 +209,10 @@ extension IETF.RFC.`10025`.Cookie.Store {
     }
 
     private func leastRecentlyUsed(where isCandidate: (Entry) -> Bool) -> Int? {
-        entries.indices
-            .filter { isCandidate(entries[$0]) }
-            .min { entries[$0].lastAccessed < entries[$1].lastAccessed }
+        withoutActuallyEscaping(isCandidate) { isCandidate in
+            entries.indices.lazy
+                .filter { isCandidate(entries[$0]) }
+                .min { entries[$0].lastAccessed < entries[$1].lastAccessed }
+        }
     }
 }
